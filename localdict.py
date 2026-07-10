@@ -70,37 +70,95 @@ class LocalDict:
             data = json.load(f)
             return data
 
+    def get_json_information(self):
+        if isinstance(self.json_data, list):
+            word_data = self.json_data[0]
+        else:
+            word_data = self.json_data
+
+        meta                  = word_data.get("meta", None)
+        ins                   = word_data.get("ins", None)
+        uros                  = word_data.get("uros", None)
+        hwi                   = word_data.get("hwi", None)
+
+        word:            str  = meta.get("id", None)
+        stems:           str  = meta.get("stems", None)
+        function:        str  = word_data.get("fl", None)
+        pronunciation:   str  = None
+        definition:      str  = word_data.get("shortdef", None)
+        alternate_words: list = []
+        variations:      list = []
+
+        prs = hwi.get("prs", None)
+        if prs:
+            prs = prs[0]
+            pronunciation = prs.get("mw", None)
+
+        if isinstance(uros, list):
+            uros = uros[0]
+
+        if ins:
+            for alt_word in ins:
+                alternate_words.append(alt_word.get("if", None))
+
+        if uros:
+            subword: str = uros.get("ure", None)
+            subfunc: str = uros.get("fl", None)
+            variations.append({"subword": subword,
+                               "subfunc": subfunc})
+
+        output: dict = {
+            "word": word,
+            "stems": stems,
+            "function": function,
+            "pronunciation": pronunciation,
+            "definition": definition,
+            "alternate_words": alternate_words,
+            "variations": variations,
+        }
+
+        return output
+
     def print_definition(self):
-        word = self.json_data.get("meta", "Word is unknown.").get("id", "00000")
-        pronunciation = self.json_data.get("hwi", None).get("prs", None)[0].get("mw", None)
-        definition = self.json_data.get("shortdef", None)
-        function = self.json_data.get("fl", None)
+        word_info: dict = self.get_json_information()
+        word           : str = word_info.get("word", None)
+        stems          : str = word_info.get("stems", None)
+        function       : str = word_info.get("function", None)
+        pronunciation  : str = word_info.get("pronunciation", None)
+        definition     : str = word_info.get("definition", None)
+        alternate_words: str = word_info.get("alternate_words", None)
+        variations     : str = word_info.get("variations", None)
 
+        if word != self.word:
+            word = self.word
         print(f"{"\033[1m"}{word}{"\033[0m"}", end="")
-        print(f" - {"\033[4m"}{"\033[2m"}{pronunciation}{"\033[0m"}", end="")
-        print(f" - {"\033[2m"}{"\033[3m"}{function}{"\033[0m"}")
-        print("Definition(s): ")
 
-        for idx, word_def in enumerate(definition, 1):
-            print(f"{"\033[2m"}({idx}){"\033[0m"}  {word_def}")
+        if pronunciation is not None:
+            print(f" - {"\033[4m"}{"\033[2m"}{pronunciation}{"\033[0m"}", end="")
 
-        alt_types: list = self.json_data.get("ins", None)
-        if alt_types is not None:
+        if function is not None:
+            print(f" - {"\033[2m"}{"\033[3m"}{function}{"\033[0m"}")
+
+        if definition is not None:
+            print("Definition(s): ")
+            for idx, word_def in enumerate(definition, 1):
+                print(f"{"\033[2m"}({idx}){"\033[0m"} {word_def}")
+
+        if alternate_words is not None:
             print()
-            for types in alt_types:
-                alt_word = types["if"]
+            for alt_word in alternate_words:
                 alt_word.replace("*", "")
                 print(f"{"\033[2m"}{alt_word}{"\033[0m"}")
 
-        uros: list = self.json_data.get("uros", None)
-        if uros is not None:
+        if variations is not None:
             print()
-            for variation in uros:
-                ure: str = variation.get("ure")
-                ure = ure.replace("*", "")
-                fl: str = variation.get("fl")
-                spaces: int = len("adjective") - len(fl)
-                print(f"{"\033[2m"}{fl}{f"{" " * spaces}"}: {ure}{"\033[0m"}")
+            for variation in variations:
+                alt_word: str = variation.get("subword", None)
+                subfunc:  str = variation.get("subfunc", None)
+                alt_word = alt_word.replace("*", "")
+
+                spaces: int = len("adjective") - len(subfunc)
+                print(f"{"\033[2m"}{subfunc}{f"{" " * spaces}"}: {alt_word}{"\033[0m"}")
 
 ################################################################################
 # CLI Arg Stuff
@@ -182,6 +240,8 @@ if __name__ == "__main__":
         selection = input_candidates(candidates)
         if not selection:
             word = arg
+        else:
+            word = selection
 
     else:
         # Only 1 candidate, first is weight
