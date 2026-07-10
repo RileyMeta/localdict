@@ -22,11 +22,12 @@ Usage:
 
 Copyright (c) 2026 Riley Ava
 """
+from autocorrect import Speller
 from dotenv import load_dotenv
 from pathlib import Path
 import requests
+import sys, os
 import json
-import os
 
 class LocalDict:
     def __init__(self, word: str):
@@ -101,7 +102,89 @@ class LocalDict:
                 spaces: int = len("adjective") - len(fl)
                 print(f"{"\033[2m"}{fl}{f"{" " * spaces}"}: {ure}{"\033[0m"}")
 
+################################################################################
+# CLI Arg Stuff
+################################################################################
+def usage():
+    print("Usage: localdict [option] WORD...")
 
+def help_info():
+    usage()
+    print("""Print the definition and simple information of a word
+
+      --help     display this help and exit
+      --version  output version information and exit
+
+Report bugs to: <https://github.com/RileyMeta/localdict/pulls>""")
+
+def version_info():
+    print("""localdict (Local Dictionary) 0.0.1
+Copyright (C) 2026 Riley Ava.
+License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>.
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+
+Written by Riley Ava.""")
+
+def input_candidates(candidates):
+    limit: dict = {"1", "2", "3", "4", ""}
+    top_four: list = candidates[-4:]
+    top_four.reverse()
+    candidate_str: list = []
+
+    for idx, candidate in enumerate(reversed(top_four)):
+        word: str = candidate[1]
+        candidate_str.append(f"{"\033[2m"}({idx + 1}) {"\033[4m"}{word}{"\033[0m"}")
+
+    print(f"Did you mean: ", end="")
+    print(" ".join(candidate_str))
+
+    response: str = input("[Enter] to search as-is, or: ")
+    if response not in limit:
+        raise ValueError(f"'{response}' is unknown.\n\tInput can only be an integer or empty string")
+
+    if response in limit and response:
+        return top_four[int(response) - 1][1]
+
+    return response
 
 if __name__ == "__main__":
-    LD = LocalDict(word="success")
+    autocorrect: bool = False
+    args: list = sys.argv[1:]
+    candidates: list = []
+
+    spell = Speller()
+
+    for arg in args:
+        if arg.startswith("-") or arg.startswith("--"):
+            match arg:
+                case "--help":
+                    help_info()
+                    sys.exit(0)
+                case "-V" | "--version":
+                    version_info()
+                    sys.exit(0)
+                case _:
+                    print(f"'{arg}' is unknown.")
+                    usage()
+                    sys.exit(1)
+        else:
+            candidates = spell.get_candidates(arg)
+
+    if not candidates:
+        print(f"There was no word provided.")
+        sys.exit(1)
+
+    word: str = ""
+    if len(candidates) > 1:
+        candidates.sort()
+
+        selection = input_candidates(candidates)
+        if not selection:
+            word = arg
+
+    else:
+        # Only 1 candidate, first is weight
+        word = candidates[0][1]
+
+    LD = LocalDict(word=word)
