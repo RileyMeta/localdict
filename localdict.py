@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
 localdict
@@ -9,9 +10,9 @@ A local command line dictionary for quick look ups of words.
 
 Author: Riley Ava
 Created: 07/07/2026
-Last Modified: 07/07/2026
-Version: 1.0.0
-License: MPL 2.0
+Last Modified: 07/10/2026
+Version: 1.1.0
+License: GPL3+
 Repository: https://github.com/RileyMeta/localdict
 
 Requirements:
