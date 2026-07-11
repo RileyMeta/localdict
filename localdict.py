@@ -144,13 +144,13 @@ class LocalDict:
             for idx, word_def in enumerate(definition, 1):
                 print(f"{"\033[2m"}({idx}){"\033[0m"} {word_def}")
 
-        if alternate_words is not None:
+        if alternate_words:
             print()
             for alt_word in alternate_words:
                 alt_word.replace("*", "")
                 print(f"{"\033[2m"}{alt_word}{"\033[0m"}")
 
-        if variations is not None:
+        if variations:
             print()
             for variation in variations:
                 alt_word: str = variation.get("subword", None)
